@@ -1,0 +1,219 @@
+{
+  "name": "legacode",
+  "displayName": "legacode",
+  "description": "配合阅读app的vscode阅读插件,在下方面板看小说,适合学习/工作间隙,支持章节缓存预读与阅读进度自动同步到手机端",
+  "version": "1.0.1",
+  "publisher": "Autsunset",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "license": "MIT",
+  "icon": "resources/logo.png",
+  "keywords": [
+    "legado",
+    "开源阅读",
+    "小说",
+    "控制台",
+    "terminal",
+    "学习",
+    "阅读进度",
+    "缓存"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Autsunset/legacode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Autsunset/legacode/issues"
+  },
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "legacode.refresh",
+        "title": "Refresh",
+        "icon": {
+          "light": "resources/light/refresh.svg",
+          "dark": "resources/dark/refresh.svg"
+        }
+      },
+      {
+        "command": "legacode.showText",
+        "title": "Read Chapter"
+      },
+      {
+        "command": "legacode.openBookHere",
+        "title": "在阅读器打开并定位当前章节",
+        "enablement": "viewItem == book"
+      },
+      {
+        "command": "legacode.nextPage",
+        "title": "legacode: 下一章",
+        "enablement": "legacode.hasChapter"
+      },
+      {
+        "command": "legacode.prevPage",
+        "title": "legacode: 上一章",
+        "enablement": "legacode.hasChapter"
+      },
+      {
+        "command": "legacode.syncProgress",
+        "title": "legacode: 立即同步阅读进度",
+        "enablement": "legacode.hasChapter"
+      },
+      {
+        "command": "legacode.clearCache",
+        "title": "legacode: 清空章节缓存"
+      },
+      {
+        "command": "legacode.preloadAhead",
+        "title": "legacode: 预读后续章节(同时缓存到APP)",
+        "enablement": "legacode.hasChapter"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "legacode-sidebar",
+          "title": "legacode",
+          "icon": "resources/legacode.svg"
+        }
+      ],
+      "panel": [
+        {
+          "id": "legacode-panel",
+          "title": "legacode",
+          "webview": "legacode-reader",
+          "icon": "resources/legacode.svg"
+        }
+      ]
+    },
+    "views": {
+      "legacode-sidebar": [
+        {
+          "id": "legacode-bookshelf",
+          "name": "booklist"
+        }
+      ],
+      "legacode-panel": [
+        {
+          "id": "legacode-reader",
+          "type": "webview",
+          "name": "booklist"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "legacode.refresh",
+          "when": "view == legacode-bookshelf",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "legacode.openBookHere",
+          "when": "view == legacode-bookshelf && viewItem == book",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "legacode",
+      "type": "object",
+      "properties": {
+        "legacode.webServeUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:1122",
+          "description": "阅读APP的WEB服务访问地址(如手机IP:1122)"
+        },
+        "legacode.autoSyncProgress": {
+          "type": "boolean",
+          "default": true,
+          "description": "阅读到新章节时自动同步进度到手机端(等同于浏览器阅读,在手机APP阅读记录中可见)"
+        },
+        "legacode.syncOnEveryChapter": {
+          "type": "boolean",
+          "default": true,
+          "description": "每次翻页都同步;关闭后只在关闭/切换书籍时同步一次"
+        },
+        "legacode.cacheEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "启用章节内容缓存,翻到下一章可立即显示"
+        },
+        "legacode.cachePrefetchCount": {
+          "type": "number",
+          "default": 2,
+          "minimum": 0,
+          "maximum": 10,
+          "description": "阅读当前章节时,提前缓存的后续章节数量"
+        },
+        "legacode.cacheMaxSize": {
+          "type": "number",
+          "default": 50,
+          "minimum": 5,
+          "description": "内存中最多缓存的章节数量(超出按LRU淘汰)"
+        },
+        "legacode.preloadAheadCount": {
+          "type": "number",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "「预读后续章节」命令一次批量缓存的章节数(同时会触发APP缓存)"
+        },
+        "legacode.fontSize": {
+          "type": "number",
+          "default": 16,
+          "minimum": 10,
+          "maximum": 40,
+          "description": "正文字体大小(px)"
+        },
+        "legacode.lineHeight": {
+          "type": "number",
+          "default": 1,
+          "minimum": 1.0,
+          "maximum": 3.0,
+          "description": "正文行高(倍数,如 1.6)"
+        },
+        "legacode.scrollStepRatio": {
+          "type": "number",
+          "default": 0.75,
+          "minimum": 0.1,
+          "maximum": 1.0,
+          "description": "W/S 每次滚动占视口高度的比例(0.1~1)"
+        },
+        "legacode.requestTimeout": {
+          "type": "number",
+          "default": 15000,
+          "minimum": 2000,
+          "description": "请求阅读APP的超时时间(毫秒)"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src --ext ts",
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.6",
+    "@types/node": "18.x",
+    "@types/vscode": "^1.85.0",
+    "@typescript-eslint/eslint-plugin": "^7.7.1",
+    "@typescript-eslint/parser": "^7.7.1",
+    "@vscode/test-cli": "^0.0.8",
+    "@vscode/test-electron": "^2.3.9",
+    "eslint": "^8.57.0",
+    "typescript": "^5.4.5"
+  }
+}
