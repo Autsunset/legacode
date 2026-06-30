@@ -2,7 +2,7 @@
   "name": "legacode",
   "displayName": "legacode",
   "description": "配合阅读app的vscode阅读插件,在下方面板看小说,适合学习/工作间隙,支持章节缓存预读与阅读进度自动同步到手机端",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "publisher": "Autsunset",
   "engines": {
     "vscode": "^1.85.0"

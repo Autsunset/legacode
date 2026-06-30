@@ -20,8 +20,10 @@ interface CacheEntry {
 export class ChapterCache {
 	private contentMap = new Map<string, CacheEntry>();
 	private tocMap = new Map<string, Chapter[]>();
-	/** 进行中的请求,key -> Promise,用于去重 */
+	/** 进行中的正文请求,key -> Promise,用于去重 */
 	private pendingContent = new Map<string, Promise<string | undefined>>();
+	/** 进行中的目录请求,bookUrl -> Promise,用于去重 */
+	private pendingToc = new Map<string, Promise<Chapter[] | undefined>>();
 
 	constructor(private client: LegadoClient) {}
 
@@ -78,6 +80,7 @@ export class ChapterCache {
 		this.contentMap.clear();
 		this.tocMap.clear();
 		this.pendingContent.clear();
+		this.pendingToc.clear();
 	}
 
 	/** 清空某本书的全部缓存(切换/删除书籍时调用) */
@@ -88,6 +91,7 @@ export class ChapterCache {
 			}
 		}
 		this.tocMap.delete(bookUrl);
+		this.pendingToc.delete(bookUrl);
 	}
 
 	/** 当前已缓存章节数 */
@@ -125,6 +129,7 @@ export class ChapterCache {
 
 	/**
 	 * 获取目录:命中缓存直接返回,否则请求后端并写入缓存。
+	 * 同一书的并发请求复用同一个 Promise(去重)。
 	 */
 	async fetchToc(bookUrl: string, forceRefresh = false): Promise<Chapter[] | undefined> {
 		if (!forceRefresh) {
@@ -133,11 +138,22 @@ export class ChapterCache {
 				return cached;
 			}
 		}
-		const toc = await this.client.getChapterList(bookUrl);
-		if (toc.length > 0) {
-			this.setToc(bookUrl, toc);
+		let pending = this.pendingToc.get(bookUrl);
+		if (!pending) {
+			pending = (async () => {
+				try {
+					const toc = await this.client.getChapterList(bookUrl);
+					if (toc.length > 0) {
+						this.setToc(bookUrl, toc);
+					}
+					return toc;
+				} finally {
+					this.pendingToc.delete(bookUrl);
+				}
+			})();
+			this.pendingToc.set(bookUrl, pending);
 		}
-		return toc;
+		return pending;
 	}
 
 	/**

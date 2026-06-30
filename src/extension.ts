@@ -36,13 +36,14 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.window.registerWebviewViewProvider('legacode-reader', reader),
 	);
 
-	// 左键展开书籍:仅把目录定位到当前阅读章节(不切换阅读器)
+	// 左键展开书籍:仅把目录定位到当前阅读章节(不切换阅读器)。
+	// 书已展开,传 expand=false,避免 reveal 再次触发展开与首次加载抢占
 	treeView.onDidExpandElement(
 		async (e) => {
 			if (e.element.leafType !== LeafType.book) {
 				return;
 			}
-			await treeProvider.revealCurrentChapter(treeView, e.element.book);
+			await treeProvider.revealCurrentChapter(treeView, e.element.book, false);
 		},
 		null,
 		context.subscriptions,

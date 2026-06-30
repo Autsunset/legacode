@@ -137,11 +137,14 @@ export class BookTreeProvider implements vscode.TreeDataProvider<BookNode> {
 
 	/**
 	 * 在树中定位「当前阅读章节」:展开该书、选中并滚动到该章(按 VS Code 标准行为定位)。
-	 * 依赖 getParent + 稳定 id 让 reveal 能遍历到;expand:true 会展开未展开的书籍。
+	 * 依赖 getParent + 稳定 id 让 reveal 能遍历到。
+	 * `expand` 为 true 时会展开未展开的书籍(右键场景);左键展开场景下书已展开,传 false
+	 * 以避免 reveal 再次触发展开、与树自身的子节点加载抢占(首次打开打不开目录的根因)。
 	 */
 	async revealCurrentChapter(
 		treeView: vscode.TreeView<BookNode>,
 		book: Book,
+		expand = true,
 	): Promise<void> {
 		const toc = await this.cache.fetchToc(book.bookUrl);
 		const total = toc?.length ?? book.totalChapterNum ?? 0;
@@ -158,7 +161,7 @@ export class BookTreeProvider implements vscode.TreeDataProvider<BookNode> {
 			idx,
 		);
 		try {
-			await treeView.reveal(node, { select: true, focus: false, expand: true });
+			await treeView.reveal(node, { select: true, focus: false, expand });
 		} catch (err) {
 			console.warn('[legacode] reveal 当前章节失败', err);
 		}
