@@ -1,0 +1,17 @@
+.vscode/**
+.vscode-test/**
+src/**
+.gitignore
+.yarnrc
+vsc-extension-quickstart.md
+**/tsconfig.json
+**/.eslintrc.json
+**/*.map
+**/*.ts
+**/.vscode-test.*
+.claude/**
+out/test/**
+# 仅文档使用的截图,运行时不需要
+resources/overview.png
+resources/nextpage.png
+resources/setting.png
